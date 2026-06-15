@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de vendas Lig Chopp Germânia</title>
+<link rel="stylesheet" href="https://use.typekit.net/vlr1ohk.css">
+<link rel="stylesheet" href="https://use.typekit.net/yzj3pit.css">
+<link rel="stylesheet" href="style.css?v=49">
+
+<style>
+.page-wrap { flex: none !important; min-height: 0 !important; height: auto !important; }
+
+/* ─── Tab visibility ─── */
+#tab-visao, #tab-ez, #tab-metas {
+  display: none !important;
+  height: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+#tab-visao.active, #tab-ez.active, #tab-metas.active {
+  display: block !important;
+  height: auto !important;
+  overflow: visible !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+#tab-ez.active, #tab-metas.active { min-height: 100vh !important; }
+
+/* ── MOBILE ── */
+@media (max-width: 768px) {
+  .tabs { padding: 0 12px !important; gap: 12px !important; }
+  .tab { font-size: 12px !important; padding: 10px 0 !important; }
+  .filters { flex-wrap: wrap !important; }
+  .row { grid-template-columns: 1fr !important; }
+  .row-4 { grid-template-columns: repeat(2,1fr) !important; }
+  #row-csat { grid-template-columns: 1fr !important; }
+  .ez-table th:last-child, .ez-table td:last-child { display: none !important; }
+  .ez-kpi-val { font-size: 34px !important; }
+}
+@media (max-width: 375px) {
+  .h-title { font-size: 18px; }
+  .tab { font-size: 11px !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+<!-- ══ HEADER ══ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="h-brand">
+      <h1 class="h-title">Dashboard de vendas Lig Chopp Germânia</h1>
+      <p class="h-subtitle" id="h-resumo-lbl">Resumo · Maio 2026</p>
+    </div>
+    <div class="h-logo">
+      <img src="logo-germania.svg" alt="Germânia">
+  </div>
+</header>
+
+<!-- Elementos ghost para compatibilidade com script.js -->
+<div style="display:none" aria-hidden="true">
+  <div id="hk-lit"><span id="hv-lit"></span><div id="hb-lit" class="hk-bar"></div><span id="hp-lit"></span><span id="ht-lit"></span></div>
+  <div id="hk-rec"><span id="hv-rec"></span><div id="hb-rec" class="hk-bar"></div><span id="hp-rec"></span><span id="ht-rec"></span></div>
+  <span id="hv-cv"></span><div id="hb-cv" class="hk-bar"></div><span id="hp-cv"></span>
+</div>
+
+<!-- ══ TABS ══ -->
+<div class="tabs-wrap">
+  <div class="tabs">
+    <div class="tab active" onclick="setTab(this)">Performance Vendas</div>
+    <div class="tab" onclick="setTab(this)">Performance Atendimento</div>
+    <div class="tab" onclick="setTab(this)">Gestão de Metas</div>
+    <button id="btn-dark" class="btn-theme-toggle" onclick="toggleDark()" aria-label="Ativar modo escuro" style="margin-left:auto;"></button>
+  </div>
+</div>
+
+<!-- ══ FILTROS ══ -->
+<div class="filters-wrap">
+  <div class="filters">
+    <div class="f-group">
+      <span class="f-label">Mês</span>
+      <select class="f-sel" id="f-mes" onchange="onMesChange()">
+        <option value="0">Ano todo</option>
+        <option value="1">Janeiro</option>
+        <option value="2">Fevereiro</option>
+        <option value="3">Março</option>
+        <option value="4">Abril</option>
+        <option value="5" selected>Maio</option>
+        <option value="6">Junho</option>
+        <option value="7">Julho</option>
+        <option value="8">Agosto</option>
+        <option value="9">Setembro</option>
+        <option value="10">Outubro</option>
+        <option value="11">Novembro</option>
+        <option value="12">Dezembro</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <span class="f-label">Semana</span>
+      <select class="f-sel" id="f-sem" onchange="onSemChange()">
+        <option value="0">Todo o mês</option>
+        <option value="1">Semana 1</option>
+        <option value="2">Semana 2</option>
+        <option value="3">Semana 3</option>
+        <option value="4">Semana 4</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <span class="f-label">Trimestre</span>
+      <select class="f-sel" id="f-tri" onchange="setTrimestre(this.value)">
+        <option value="">Trimestre</option>
+        <option value="1">Q1 · Jan–Mar</option>
+        <option value="2">Q2 · Abr–Jun</option>
+        <option value="3">Q3 · Jul–Set</option>
+        <option value="4">Q4 · Out–Dez</option>
+      </select>
+    </div>
+    <div class="f-group f-shortcuts">
+      <button class="btn-sh" onclick="setShortcut('mes-atual')">Este mês</button>
+      <button class="btn-sh" onclick="setShortcut('mes-passado')">Mês passado</button>
+    </div>
+    <div class="f-group" id="f-resp-group" style="display:none;">
+      <select class="f-sel" id="f-resp" onchange="ezRendered=false;renderEZ()">
+        <option value="">Todos os agentes</option>
+      </select>
+    </div>
+    <button class="btn-f" onclick="go()">Filtrar</button>
+    <button class="btn-c" onclick="reset()" style="margin-left:auto;">Limpar filtros</button>
+  </div>
+</div>
+
+<!-- ══ ABA: PERFORMANCE VENDAS ══ -->
+<div id="tab-visao" class="tab-content active">
+  <div class="main">
+
+    <!-- RESULTADOS DO MÊS -->
+    <div class="section-hdr">
+      <span>RESULTADOS DO MÊS</span>
+      <div class="sh-line"></div>
+    </div>
+    <div class="row">
+      <div class="card card-orange" id="c-rec" data-s="none">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;">
+          <div class="card-kpi">
+            <div class="kpi-lbl">Receita</div>
+            <div class="kpi-val" id="v-rec">—</div>
+            <div class="kpi-sub" id="bz-rec">—</div>
+          </div>
+          <div id="ci-rec"></div>
+        </div>
+        <div style="display:none"><div id="ct-rec"></div><span id="bz-rec-evo"></span></div>
+      </div>
+      <div class="card card-orange" id="c-lit" data-s="none">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;">
+          <div class="card-kpi">
+            <div class="kpi-lbl">Litros Vendidos</div>
+            <div class="kpi-val" id="v-lit">—</div>
+            <div class="kpi-sub" id="bz-lit">—</div>
+          </div>
+          <div id="ci-lit"></div>
+        </div>
+        <div style="display:none"><div id="ct-lit"></div><span id="bz-lit-evo"></span></div>
+      </div>
+      <div class="card card-orange" id="c-cv" data-s="none">
+        <div class="card-kpi">
+          <div class="kpi-lbl">Conversão</div>
+          <div class="kpi-val" id="v-cv">—</div>
+          <div class="kpi-sub">Orçamento → pedido</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FUNIL COMERCIAL -->
+    <div class="section-hdr">
+      <span>FUNIL COMERCIAL</span>
+      <div class="sh-line"></div>
+    </div>
+    <div class="row row-4">
+      <div class="card card-bege" id="c-alc" data-s="none">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;">
+          <div class="card-kpi">
+            <div class="kpi-lbl">Alcance</div>
+            <div class="kpi-val" id="v-alc">—</div>
+            <div class="kpi-sub" id="bz-alc">—</div>
+          </div>
+          <div id="ci-alc"></div>
+        </div>
+        <div style="display:none"><div id="ct-alc"></div><span id="bz-alc-evo"></span></div>
+      </div>
+      <div class="card card-bege" id="c-at" data-s="none">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;">
+          <div class="card-kpi">
+            <div class="kpi-lbl">Atendimentos</div>
+            <div class="kpi-val" id="v-at">—</div>
+            <div class="kpi-sub" id="bz-at">—</div>
+          </div>
+          <div id="ci-at"></div>
+        </div>
+        <div style="display:none"><div id="ct-at"></div><span id="bz-at-evo"></span></div>
+      </div>
+      <div class="card card-bege" id="c-orc" data-s="none">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;">
+          <div class="card-kpi">
+            <div class="kpi-lbl">Orçamentos</div>
+            <div class="kpi-val" id="v-orc">—</div>
+            <div class="kpi-sub" id="bz-orc">—</div>
+          </div>
+          <div id="ci-orc"></div>
+        </div>
+        <div style="display:none"><div id="ct-orc"></div><span id="bz-orc-evo"></span></div>
+      </div>
+      <div class="card card-bege" id="c-ped" data-s="none">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;height:100%;">
+          <div class="card-kpi">
+            <div class="kpi-lbl">Pedidos</div>
+            <div class="kpi-val" id="v-ped">—</div>
+            <div class="kpi-sub" id="bz-ped">—</div>
+          </div>
+          <div id="ci-ped"></div>
+        </div>
+        <div style="display:none"><div id="ct-ped"></div><span id="bz-ped-evo"></span></div>
+      </div>
+    </div>
+
+    <!-- TICKET MÉDIO | VARIAÇÃO SEMANAL -->
+    <div class="section-hdr">
+      <span>TICKET MÉDIO | VARIAÇÃO SEMANAL</span>
+      <div class="sh-line"></div>
+    </div>
+    <div class="row" id="row-tickets">
+      <div class="card card-bege">
+        <div class="card-kpi">
+          <div class="kpi-lbl">Ticket / Pedido</div>
+          <div class="kpi-val" id="v-tp">—</div>
+          <div class="kpi-sub" id="bz-tp">—</div>
+        </div>
+        <div id="sp-tp" style="display:none"></div>
+      </div>
+      <div class="card card-bege">
+        <div class="card-kpi">
+          <div class="kpi-lbl">Ticket / Litros</div>
+          <div class="kpi-val" id="v-tl">—</div>
+          <div class="kpi-sub" id="bz-tl">—</div>
+        </div>
+        <div id="sp-tl" style="display:none"></div>
+      </div>
+      <div class="card card-bege">
+        <div class="card-kpi">
+          <div class="kpi-lbl">Receita / Litro</div>
+          <div class="kpi-val" id="v-rl">—</div>
+          <div class="kpi-sub" id="bz-rl">—</div>
+        </div>
+        <div id="sp-rl" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- SATISFAÇÃO DO CLIENTE -->
+    <div class="section-hdr">
+      <span>SATISFAÇÃO DO CLIENTE</span>
+      <div class="sh-line"></div>
+    </div>
+    <div class="row" id="row-csat" style="grid-template-columns:1fr 2fr 1fr;">
+      <div class="card card-bege">
+        <div class="card-kpi">
+          <div class="kpi-lbl">Score de Satisfação</div>
+          <div id="csat-score-body"><div class="kpi-val">—</div></div>
+          <div class="kpi-sub" id="v-csat-sub"></div>
+        </div>
+      </div>
+      <div class="card card-bege">
+        <div class="card-kpi">
+          <div class="kpi-lbl">Distribuição de Avaliações</div>
+          <div id="csat-dist-body"></div>
+        </div>
+      </div>
+      <div class="card card-bege">
+        <div class="card-kpi">
+          <div class="kpi-lbl">Total de Avaliações</div>
+          <div class="kpi-val" id="v-csat-tot">—</div>
+          <div class="kpi-sub">Tickets avaliados · CSAT</div>
+          <div id="v-csat-breakdown"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-msg" style="display:none;position:fixed;inset:0;background:rgba(26,18,6,0.55);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+  <div style="width:44px;height:44px;border:4px solid rgba(255,255,255,0.2);border-top-color:#f79946;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+  <div style="font-family:'gotham',sans-serif;font-size:14px;font-weight:500;letter-spacing:1px;color:rgba(255,255,255,0.8);">Carregando dados...</div>
+</div>
+<div id="loading-err" style="display:none;position:fixed;inset:0;background:rgba(26,18,6,0.75);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:16px;">
+  <div style="font-family:'bodega-sans',sans-serif;font-size:24px;font-weight:900;color:#f79946;">Erro ao carregar dados</div>
+  <div style="font-family:'gotham',sans-serif;font-size:13px;color:rgba(255,255,255,0.6);">Verifique sua conexão e tente novamente.</div>
+  <button onclick="loadData()" style="margin-top:4px;padding:10px 28px;background:var(--laranja);color:var(--marrom);border:none;border-radius:12px;font-family:'gotham',sans-serif;font-size:14px;font-weight:700;cursor:pointer;">Tentar novamente</button>
+</div>
+
+<!-- ABA EZ -->
+<div id="tab-ez" class="tab-content"><div class="main" id="ez-main"></div></div>
+
+<!-- ABA METAS -->
+<div id="tab-metas" class="tab-content"><div class="main" id="metas-main"></div></div>
+
+<div class="footer-wrap"><div class="footer">
+  <span>RD Station + EZ Atendimento &nbsp;·&nbsp; Relacionamento / Lig Chopp Germânia</span>
+</div></div>
+
+</div><!-- /page-wrap -->
+
+<script src="script.js?v=68"></script>
+</body>
+</html>
